@@ -1,0 +1,32 @@
+<configuration>
+    <property name="LOG_DIR" value="${user.dir}" />
+
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_DIR}/sidecar.log</file>
+
+        <!-- @todo The following breaks on Windows. It should be enabled for Production. -->
+        <!-- <filePermissions> POSIX mask goes here, rw for owner only </filePermissions> -->
+
+        <!-- Reference the masking pattern in the LoggerMaskLayout class -->
+        <encoder class="ch.qos.logback.core.encoder.LayoutWrappingEncoder">
+            <layout class="com.vertical.vcapi.Util.LoggerMaskLayout">
+                <pattern>[%d{yyyy.MM.dd HH:mm:ss:SSS, GMT}] [%-12.12thread] %-5level %-12.12logger{0} - %msg%n</pattern>
+            </layout>
+        </encoder>
+
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_DIR}/sidecar.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+
+            <maxFileSize>10MB</maxFileSize>
+            <maxHistory>8</maxHistory>
+            <totalSizeCap>50MB</totalSizeCap>
+        </rollingPolicy>
+
+    </appender>
+
+    <!-- Never change the default level here. Change the Root logger in main() -->
+    <root level="INFO">
+        <appender-ref ref="FILE" />
+    </root>
+
+</configuration>

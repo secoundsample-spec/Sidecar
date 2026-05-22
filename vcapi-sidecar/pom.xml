@@ -1,0 +1,479 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.vertical.vcapi</groupId>
+    <artifactId>VCAPI-Sidecar</artifactId>
+    <!-- Note: The version is overwritten by automation. -->
+    <version>x.y.z</version>
+
+    <properties>
+        <!-- The main class, referenced multiple times below -->
+        <main.class>com.vertical.vcapi.SidecarMain</main.class>
+        <!-- VCAPI-API version to use -->
+        <vcapi.api.version>0.2.5</vcapi.api.version>
+
+        <!-- Mizutech JVoIP Library version -->
+        <vcapi.softphone.version>1.1.0</vcapi.softphone.version>
+
+        <!-- We target Maven compiler 21 to include support for Virtual Threads -->
+        <maven.compiler.release>21</maven.compiler.release>
+        <maven.compiler.source>21</maven.compiler.source>
+        <maven.compiler.target>21</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+        <!-- Versions for other dependencies -->
+        <download-maven-plugin.version>1.13.0</download-maven-plugin.version>
+        <maven-antrun-plugin.version>3.2.0</maven-antrun-plugin.version>
+        <maven-dependency-plugin.version>3.10.0</maven-dependency-plugin.version>
+        <maven-compiler-plugin.version>3.15.0</maven-compiler-plugin.version>
+        <maven-shade-plugin.version>3.6.2</maven-shade-plugin.version>
+        <maven-assembly-plugin.version>3.8.0</maven-assembly-plugin.version>
+        <openapi-generator-maven-plugin.version>7.22.0</openapi-generator-maven-plugin.version>
+        <jackson.version>2.17.0</jackson.version>
+        <jackson-databind.version>3.1.3</jackson-databind.version>
+        <jackson-databind-nullable.version>0.2.10</jackson-databind-nullable.version>
+        <jackson-datatype-jsr310.version>3.0.0-rc2</jackson-datatype-jsr310.version>
+        <javalin.version>6.7.0</javalin.version>
+        <nats-server.version>2.14.0</nats-server.version>
+        <jnats.version>2.25.2</jnats.version>
+        <jnats-server-runner.version>3.1.0</jnats-server-runner.version>
+        <jnats-server-runner-jdk.version>-jdk21</jnats-server-runner-jdk.version>
+        <signalr.version>10.0.7</signalr.version>
+        <rxjava3.version>3.1.8</rxjava3.version>
+        <slf4j.version>2.0.17</slf4j.version>
+        <maven-jar-plugin.version>3.5.0</maven-jar-plugin.version>
+        <logback-classic.version>1.5.32</logback-classic.version>
+        <org.json.json.version>20251224</org.json.json.version>
+        <okhttp.version>5.3.2</okhttp.version>
+        <okio.version>3.17.0</okio.version>
+
+
+    </properties>
+
+    <repositories>
+        <repository>
+            <id>gitea-Applications</id>
+            <url>https://gitea-server.vertical.com:3000/api/packages/Applications/maven</url>
+        </repository>
+        <repository>
+            <id>gitea-Platform</id>
+            <url>https://gitea-server.vertical.com:3000/api/packages/Platform/maven</url>
+        </repository>
+        <repository>
+            <id>gitea-ThirdParty</id>
+            <url>https://gitea-server.vertical.com:3000/api/packages/ThirdParty/generic</url>
+        </repository>
+    </repositories>
+
+    <distributionManagement>
+      <repository>
+        <id>gitea-Platform</id>
+        <url>https://gitea-server.vertical.com:3000/api/packages/Platform/maven</url>
+      </repository>
+
+      <snapshotRepository>
+        <id>gitea-Platform</id>
+        <url>https://gitea-server.vertical.com:3000/api/packages/Platform/maven</url>
+      </snapshotRepository>
+
+    </distributionManagement>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.vertical.voip</groupId>
+            <artifactId>vcapi-api</artifactId>
+            <version>${vcapi.api.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.vertical.voip</groupId>
+            <artifactId>VCAPI-Softphone</artifactId>
+            <version>${vcapi.softphone.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>io.javalin</groupId>
+            <artifactId>javalin</artifactId>
+            <version>${javalin.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>tools.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>${jackson-databind.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.openapitools</groupId>
+            <artifactId>jackson-databind-nullable</artifactId>
+            <version>${jackson-databind-nullable.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>tools.jackson.datatype</groupId>
+            <artifactId>jackson-datatype-jsr310</artifactId>
+            <version>${jackson-datatype-jsr310.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>ch.qos.logback</groupId>
+            <artifactId>logback-classic</artifactId>
+            <version>${logback-classic.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>jul-to-slf4j</artifactId>   <!-- java.util.logging vector -->
+            <version>${slf4j.version}</version>
+        </dependency>
+
+        <!-- This handles 'Nullable' in the legacy javax.annotation -->
+        <dependency>
+            <groupId>jakarta.annotation</groupId>
+            <artifactId>jakarta.annotation-api</artifactId>
+            <version>3.0.0</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.microsoft.signalr</groupId>
+            <artifactId>signalr</artifactId>
+            <version>${signalr.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.json</groupId>
+            <artifactId>json</artifactId>
+            <version>${org.json.json.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>io.gsonfire</groupId>
+            <artifactId>gson-fire</artifactId>
+            <version>1.9.0</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.squareup.okhttp3</groupId>
+            <artifactId>okhttp</artifactId>
+            <version>${okhttp.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.squareup.okhttp3</groupId>
+            <artifactId>logging-interceptor</artifactId>
+            <version>${okhttp.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.squareup.okio</groupId>
+            <artifactId>okio</artifactId>
+            <version>${okio.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.google.code.gson</groupId>
+            <artifactId>gson</artifactId>
+            <version>2.10.1</version>
+        </dependency>
+
+        <dependency>
+            <groupId>javax.annotation</groupId>
+            <artifactId>javax.annotation-api</artifactId>
+            <version>1.3.2</version>
+        </dependency>
+
+        <dependency>
+            <groupId>io.nats</groupId>
+            <artifactId>jnats-server-runner${jnats-server-runner-jdk.version}</artifactId>
+            <version>${jnats-server-runner.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>io.nats</groupId>
+            <artifactId>jnats</artifactId>
+            <version>${jnats.version}</version>
+            <scope>compile</scope>
+        </dependency>
+
+        <!-- For debugging, when we include sources for jnats-server-runner, enable the following dependency: -->
+        <!-- Source: https://mvnrepository.com/artifact/org.jspecify/jspecify -->
+        <!--
+        <dependency>
+            <groupId>org.jspecify</groupId>
+            <artifactId>jspecify</artifactId>
+            <version>1.0.0</version>
+            <scope>compile</scope>
+        </dependency>
+        -->
+
+        <dependency>
+            <groupId>io.reactivex.rxjava3</groupId>
+            <artifactId>rxjava</artifactId>
+            <version>${rxjava3.version}</version>
+        </dependency>
+
+    </dependencies>
+
+    <!-- We use the following plugins:
+            - Maven download plugin to get the NATS-Server archives from Gitea
+            - Maven assembly plugin to unbundle the NATS-Server binary archives
+            - Maven Shade plugin to bundle the JVoIP.jar library
+            - Maven dependency plugin to pull the VCAPI-API JAR package
+            - Maven compiler plugin, mainly to specify the specific version
+              to get support for Java 21 features.
+            - Maven JAR plugin to assist with bundling the Mizutech native codec libraries
+            - OpenAPI-Generator plugin to convert OpenAPI spec to POJOs.
+         Note: We specify versioning for Maven compiler and shade plugins to
+               avoid conflicts. Been there, done that. -->
+    <build>
+
+        <resources>
+            <!-- Perform variable replacement in the file that needs it. -->
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+                <includes>
+                    <include>sidecar-config.properties</include>
+                </includes>
+            </resource>
+            <!-- Include everything else without filtering -->
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>false</filtering>
+                <excludes>
+                    <exclude>sidecar-config.properties</exclude>
+                </excludes>
+            </resource>
+        </resources>
+
+        <plugins>
+            <!-- Download plugin to pull the NATS-Server binaries and SBOM from Gitea -->
+            <plugin>
+                <groupId>com.googlecode.maven-download-plugin</groupId>
+                <artifactId>download-maven-plugin</artifactId>
+                <version>${download-maven-plugin.version}</version>
+                <executions>
+                    <execution>
+                        <id>get-nats-windows</id>
+                        <phase>generate-resources</phase>
+                        <goals><goal>wget</goal></goals>
+                        <configuration>
+                            <url>https://gitea-server.vertical.com:3000/api/packages/ThirdParty/generic/nats-server/${nats-server.version}/nats-server-${nats-server.version}-windows-amd64.zip</url>
+                            <outputDirectory>${project.build.directory}/nats/archives</outputDirectory>
+                            <serverId>gitea-ThirdParty</serverId>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>get-nats-linux</id>
+                        <phase>generate-resources</phase>
+                        <goals><goal>wget</goal></goals>
+                        <configuration>
+                            <url>https://gitea-server.vertical.com:3000/api/packages/ThirdParty/generic/nats-server/${nats-server.version}/nats-server-${nats-server.version}-linux-amd64.tar.gz</url>
+                            <outputDirectory>${project.build.directory}/nats/archives</outputDirectory>
+                            <serverId>gitea-ThirdParty</serverId>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>get-nats-sbom-windows</id>
+                        <phase>generate-resources</phase>
+                        <goals><goal>wget</goal></goals>
+                        <configuration>
+                            <url>https://gitea-server.vertical.com:3000/api/packages/ThirdParty/generic/nats-server/${nats-server.version}/nats-server-${nats-server.version}-windows-amd64.sbom.spdx.json</url>
+                            <outputDirectory>${project.build.directory}/nats/metadata</outputDirectory>
+                            <serverId>gitea-ThirdParty</serverId>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>get-nats-sbom-linux</id>
+                        <phase>generate-resources</phase>
+                        <goals><goal>wget</goal></goals>
+                        <configuration>
+                            <url>https://gitea-server.vertical.com:3000/api/packages/ThirdParty/generic/nats-server/${nats-server.version}/nats-server-${nats-server.version}-linux-amd64.sbom.spdx.json</url>
+                            <outputDirectory>${project.build.directory}/nats/metadata</outputDirectory>
+                            <serverId>gitea-ThirdParty</serverId>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- Use antrun plugin to unpack the NATS Server binaries for later packaging -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>${maven-antrun-plugin.version}</version>
+                <executions>
+                    <execution>
+                        <id>extract-nats-binaries</id>
+                        <phase>generate-resources</phase>
+                        <goals><goal>run</goal></goals>
+                        <configuration>
+                            <target>
+                                <echo message="Extracting NATS binaries..."/>
+                                <unzip src="${project.build.directory}/nats/archives/nats-server-${nats-server.version}-windows-amd64.zip" 
+                                    dest="${project.build.directory}/nats/extracted/windows">
+                                    <patternset>
+                                        <include name="**/nats-server-${nats-server.version}.exe"/>
+                                    </patternset>
+                                    <mapper type="flatten"/>
+                                </unzip>
+                                
+                                <untar src="${project.build.directory}/nats/archives/nats-server-${nats-server.version}-linux-amd64.tar.gz" 
+                                    dest="${project.build.directory}/nats/extracted/linux" 
+                                    compression="gzip">
+                                    <patternset>
+                                        <include name="**/nats-server-${nats-server.version}"/>
+                                    </patternset>
+                                    <mapper type="flatten"/>
+                                </untar>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <plugin>
+                <!-- Pull the VCAPI API from Gitea -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>${maven-dependency-plugin.version}</version>
+                <executions>
+                    <!-- Download and unpack the VCAPI-API -->
+                    <execution>
+                        <id>unpack-vcapi-specs</id>
+                        <phase>initialize</phase>
+                        <goals><goal>unpack</goal></goals>
+                        <configuration>
+                            <artifactItems>
+                                <artifactItem>
+                                    <groupId>com.vertical.voip</groupId>
+                                    <artifactId>vcapi-api</artifactId>
+                                    <version>${vcapi.api.version}</version>
+                                    <type>jar</type>
+                                    <outputDirectory>${project.build.directory}/specs</outputDirectory>
+                                </artifactItem>
+                            </artifactItems>
+                        </configuration>
+                    </execution>
+
+                </executions>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>${maven-compiler-plugin.version}</version>
+                <configuration>
+                   <release>21</release>
+                </configuration>
+            </plugin>
+
+            <!-- The shade plugin bundles the Softphone JAR and hides the metadata from conflicting ours -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>${maven-shade-plugin.version}</version>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
+                        <configuration>
+                            <createDependencyReducedPom>false</createDependencyReducedPom>
+                            <!-- Filter out the following from the embedded JARs to prevent conflicts
+                                 when building with our encapsulating JAR -->
+                            <filters>
+                                <filter>
+                                    <!-- This should be replaced with the actual "group:artifactId" for external JARs -->
+                                    <artifact>*:*</artifact>
+                                    <excludes>
+                                        <exclude>META-INF/*.SF</exclude>
+                                        <exclude>META-INF/*.DSA</exclude>
+                                        <exclude>META-INF/*.RSA</exclude>
+                                        <exclude>META-INF/MANIFEST.MF</exclude>
+                                    </excludes>
+                                </filter>
+                            </filters>
+                            <minimizeJar>false</minimizeJar>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <mainClass>${main.class}</mainClass>
+                                    <manifestEntries>
+                                        <!-- This ensures the entry survives the shading process -->
+                                        <Enable-Native-Access>ALL-UNNAMED</Enable-Native-Access>
+                                    </manifestEntries>
+                                </transformer>
+                            </transformers>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- The maven-jar-plugin allows us to enable the Softphone JAR to run native code -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>${maven-jar-plugin.version}</version>
+                <configuration>
+                    <archive>
+                        <manifest>
+                            <mainClass>${main.class}</mainClass>
+                        </manifest>
+                        <manifestEntries>
+                            <Enable-Native-Access>ALL-UNNAMED</Enable-Native-Access>
+                        </manifestEntries>
+                    </archive>
+                </configuration>
+            </plugin>
+
+            <!-- openapi-generator consumes the VCAPI spec and produces POJOs for us -->
+            <plugin>
+                <groupId>org.openapitools</groupId>
+                <artifactId>openapi-generator-maven-plugin</artifactId>
+                <version>${openapi-generator-maven-plugin.version}</version>
+                <executions>
+                    <execution>
+                        <goals><goal>generate</goal></goals>
+                        <configuration>
+                            <inputSpec>${project.build.directory}/specs/openapi.yaml</inputSpec>
+                            <generatorName>java</generatorName>
+                            <configOptions>
+                                <serializationLibrary>jackson</serializationLibrary>
+                                <sourceFolder>src/gen/java/main</sourceFolder>
+                                <useJakartaEe>true</useJakartaEe>
+                            </configOptions>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- Assemble the NATS-Server images -->
+            <plugin>
+                <artifactId>maven-assembly-plugin</artifactId>
+                <version>${maven-assembly-plugin.version}</version>
+                <configuration>
+                    <descriptors>
+                        <descriptor>src/assembly/bin.xml</descriptor>
+                    </descriptors>
+                    <appendAssemblyId>false</appendAssemblyId>
+                    <archive>
+                        <manifest>
+                            <mainClass>${main.class}</mainClass>
+                        </manifest>
+                    </archive>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>make-assembly</id>
+                        <phase>package</phase>
+                        <goals><goal>single</goal></goals>
+                    </execution>
+                </executions>
+            </plugin>
+
+        </plugins>
+    </build>
+</project>
+

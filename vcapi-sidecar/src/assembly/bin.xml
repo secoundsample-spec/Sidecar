@@ -1,0 +1,53 @@
+<assembly xmlns="http://maven.apache.org/ASSEMBLY/2.2.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/ASSEMBLY/2.2.0 http://maven.apache.org/xsd/assembly-2.2.0.xsd">
+
+    <!-- This file is used by the maven-assembly-plugin to bundle the NATS server binaries and
+         their accompanying SBOM into the fat JAR. -->
+    <id>bin</id>
+    <formats>
+        <format>jar</format>
+    </formats>
+    <includeBaseDirectory>false</includeBaseDirectory>
+
+    <fileSets>
+        <!-- Windows NATS binary -->
+        <fileSet>
+            <directory>${project.build.directory}/nats/extracted/windows</directory>
+            <outputDirectory>bin/windows</outputDirectory>
+            <fileMode>0755</fileMode>
+        </fileSet>
+
+        <!-- Linux NATS binary -->
+        <fileSet>
+            <directory>${project.build.directory}/nats/extracted/linux</directory>
+            <outputDirectory>bin/linux</outputDirectory>
+            <fileMode>0755</fileMode>
+        </fileSet>
+
+        <!-- SBOM files -->
+        <fileSet>
+            <directory>${project.build.directory}/nats/metadata</directory>
+            <outputDirectory>META-INF/sbom</outputDirectory>
+        </fileSet>
+    </fileSets>
+
+    <!-- This instructs the plugin to use the project JAR, don't create another one. -->
+    <dependencySets>
+        <dependencySet>
+            <outputDirectory>/</outputDirectory>
+            <useProjectArtifact>true</useProjectArtifact>
+            <unpack>true</unpack>
+            <scope>runtime</scope>
+        </dependencySet>
+
+        <dependencySet>
+            <outputDirectory>/</outputDirectory>
+            <useProjectArtifact>false</useProjectArtifact>
+            <unpack>true</unpack>
+            <scope>runtime</scope>
+        </dependencySet>
+
+    </dependencySets>
+
+</assembly>

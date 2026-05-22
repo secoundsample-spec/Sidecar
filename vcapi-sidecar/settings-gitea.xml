@@ -1,0 +1,51 @@
+<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.0.0
+                      https://maven.apache.org/xsd/settings-1.0.0.xsd">
+
+  <!-- Before invoking Maven, set environment variables
+       USER_AUTHNAME and USER_AUTHTOKEN to provide access to Gitea
+  -->
+  <servers>
+    <server>
+      <id>gitea-Applications</id>
+      <username>${USER_AUTHNAME}</username>
+      <password>${USER_AUTHTOKEN}</password>
+      <configuration>
+        <httpHeaders>
+          <property>
+            <name>${USER_AUTHNAME}</name>
+            <value>${USER_AUTHTOKEN}</value>
+          </property>
+        </httpHeaders>
+      </configuration>
+    </server>
+    <server>
+      <id>gitea-Platform</id>
+      <username>${USER_AUTHNAME}</username>
+      <password>${USER_AUTHTOKEN}</password>
+      <configuration>
+        <httpHeaders>
+          <property>
+            <name>${USER_AUTHNAME}</name>
+            <value>${USER_AUTHTOKEN}</value>
+          </property>
+        </httpHeaders>
+      </configuration>
+    </server>
+    <server>
+      <id>gitea-ThirdParty</id>
+      <username>${USER_AUTHNAME}</username>
+      <password>${USER_AUTHTOKEN}</password>
+      <configuration>
+        <httpHeaders>
+          <property>
+            <name>${USER_AUTHNAME}</name>
+            <value>${USER_AUTHTOKEN}</value>
+          </property>
+        </httpHeaders>
+      </configuration>
+    </server>
+  </servers>
+
+</settings>

@@ -1,0 +1,145 @@
+---
+#
+# bld_sign_pub-sidecar.yaml - Gitea workflow to build, sign, and publish the VCAPI-Sidecar
+#
+# This job has the following phases
+#   - Install necessary Maven packages (no extra ones initially)
+#   - Update <version> tag in pom.xml (and anywhere else)
+#   - Maven packages the sidecar
+#   - JAR is pushed to W12-B1-ESXi for signing
+#   - JAR is published
+#
+# Invoke this workflow by pushing a tag of the format "CVS-Sidecar_i.j.k", where i, j
+# and k should be integers.
+#
+# Required variables:
+#   PKG_DESTINATION - Repository generic URL base such as: 
+#           https://gitea-server.vertical.com:3000/api/packages/ThirdParty/generic/nats-server
+#   SIGNING_PATH - CIFS path to \\W12-B1-ESXI\Build\JarSigning, however that is mapped on build nodes
+#   ARTIFACT_DESTINATION - CIFS path to /scfs1/builds/CVS-Sidecar or similar, for artifact copy
+#
+# Required secrets:
+#   PKG_REPO_AUTH_USER - Gitea user with push access to Generic Package repo for Applications
+#                        as well as generic pull access for other Org packages
+#   PKG_REPO_AUTH_PW - Auth token for user to allow push access
+#   SIGN_SERVER_AUTH_USER - User account for signing server
+#   SIGN_SERVER_AUTH_PW - User password for signing server (we don't use)
+#
+
+name: CVS VCAPI Sidecar Build, Sign, and Publish
+on:
+  push:
+    tags:
+      - CVS-Sidecar_[0-9]+.[0-9]+.[0-9]+
+
+defaults:
+  run:
+    shell: bash
+    working-directory: .
+
+jobs:
+  Sidecar_Build:
+    name: Sidecar Checkout, Stamp, Build and Package with Maven
+    runs-on: bld-npm-node
+    env:
+      JAR_BASENAME: VCAPI-Sidecar
+      SIGNING_STARTFILE: JarSignJob.READY.txt
+      SIGNING_DONEFILE: JarSignJob.DONE.txt
+    steps:
+      - name: Dump the environment
+        id: step_dumpenv
+        run: |
+          echo "GITHUB_PATH:                 \"$GITHUB_PATH\""
+          echo "GITHUB_WORKSPACE:            \"$GITHUB_WORKSPACE\""
+          echo "USER:                        \"$USER\""
+          echo "HOME:                        \"$HOME\""
+          echo "gitea.run_id:                \"${{ gitea.run_id }}\""
+          echo "gitea.run_number:            \"${{ gitea.run_number }}\""
+          echo "gitea.run_attempt:           \"${{ gitea.run_attempt }}\""
+          echo "gitea.event_name:            \"${{ gitea.event_name }}\""
+          echo "gitea.event_path:            \"${{ gitea.event_path }}\""
+          echo "gitea.head_ref:              \"${{ gitea.head_ref }}\""
+          echo "gitea.ref:                   \"${{ gitea.ref }}\""
+          echo "gitea.ref_name:              \"${{ gitea.ref_name }}\""
+          echo "gitea.ref_type:              \"${{ gitea.ref_type }}\""
+          echo "gitea.path:                  \"${{ gitea.path }}\""
+          echo "gitea.secret_source:         \"${{ gitea.secret_source }}\""
+          echo "gitea.server_url:            \"${{ gitea.server_url }}\""
+          echo "gitea.sha:                   \"${{ gitea.sha }}\""
+          echo "gitea.triggering_actor:      \"${{ gitea.triggering_actor }}\""
+          echo "gitea.workflow:              \"${{ gitea.workflow }}\""
+          echo "gitea.workspace:             \"${{ gitea.workspace }}\""
+      - name: Extract tag info
+        id: step_set_prod_codes
+        run: |
+          echo "TAG_NAME=$(echo ${{ gitea.ref_name }})" >> $GITHUB_ENV
+          echo "PROD_CODE=$(echo ${{ gitea.ref_name }} | cut -d_ -f1)" >> $GITHUB_ENV
+          echo "TAG_VERSION=$(echo ${{ gitea.ref_name }} | cut -d_ -f2-)" >> $GITHUB_ENV
+          echo "PKG_ORG=$(echo ${{ gitea.repository_owner }})" >> $GITHUB_ENV
+          echo "PKG_DESTINATION=$(echo ${{ vars.PKG_DESTINATION }})" >> $GITHUB_ENV
+          echo "SIGNING_PATH=$(echo ${{ vars.SIGNING_PATH }})" >> $GITHUB_ENV
+          echo "ARTIFACT_DESTINATION=$(echo ${{ vars.ARTIFACT_DESTINATION }})" >> $GITHUB_ENV
+      - name: Dump the tag and artifact destination environment
+        id: step_dump_prod_codes
+        run: |
+          echo "TAG_NAME:                    \"$TAG_NAME\""
+          echo "PROD_CODE:                   \"$PROD_CODE\""
+          echo "TAG_VERSION:                 \"$TAG_VERSION\""
+          echo "PKG_ORG:                     \"$PKG_ORG\""
+          echo "PKG_DESTINATION:             \"$PKG_DESTINATION\""
+          echo "SIGNING_PATH:                \"$SIGNING_PATH\""
+          echo "ARTIFACT_DESTINATION:        \"$ARTIFACT_DESTINATION\""
+          echo "JAR_BASENAME:                \"$JAR_BASENAME\""
+
+      - name: Check out repository code
+        id: step_checkout
+        uses: actions/checkout@v4
+        with:
+          ssh-user: gitea
+          ssh-key: ${{ secrets.GIT_SSH_KEY }}
+        if: ${{ success() }}
+
+      - name: Install any necessary bits locally
+        id: step_installBits
+        run: ./buildtools/install_bits.sh
+        if: ${{ success() }}
+
+      - name: Check that the tag is not a duplicate
+        id: step_checkduptags
+        run: ./buildtools/check_dup_tags.sh $TAG_VERSION $PKG_DESTINATION $PKG_REPO_AUTH_USER $PKG_REPO_AUTH_PW $ARTIFACT_DESTINATION
+        if: ${{ success() }}
+
+      - name: Propagate the Tag which launched us into the source files
+        id: step_propagateTags
+        run: ./buildtools/synchronize_tags.sh $TAG_VERSION
+        if: ${{ success() }}
+
+      - name: Perform Maven packaging
+        id: step_packageMaven
+        # Propagate Gitea authentication
+        env:
+          USER_AUTHNAME: ${{ secrets.PKG_REPO_AUTH_USER }}
+          USER_AUTHTOKEN: ${{ secrets.PKG_REPO_AUTH_PW }}
+        run: ./buildtools/maven_build_package.sh
+        if: ${{ success() }}
+
+      - name: Sign the JAR Artifact
+        id: step_signJar
+        env:
+          SIGN_SERVER_AUTH_USER: ${{ secrets.SIGN_SERVER_AUTH_USER }}
+          SIGN_SERVER_AUTH_PW: ${{ secrets.SIGN_SERVER_AUTH_PW }}
+        run: ./buildtools/do_signing.sh ./target $JAR_BASENAME-$TAG_VERSION.jar $SIGNING_PATH $SIGNING_STARTFILE $SIGNING_DONEFILE "sudo -u $SIGN_SERVER_AUTH_USER"
+        if: ${{ success() }}
+
+      - name: Publish the packages
+        id: step_publishPackages
+        env:
+          PKG_REPO_AUTH_USER: ${{ secrets.PKG_REPO_AUTH_USER }}
+          PKG_REPO_AUTH_PW: ${{ secrets.PKG_REPO_AUTH_PW }}
+        run: ./buildtools/push_packages.sh $PKG_DESTINATION $TAG_VERSION ./target $PKG_REPO_AUTH_USER $PKG_REPO_AUTH_PW $ARTIFACT_DESTINATION
+        if: ${{ success() }}
+
+      - name: Finish up
+        id: step_last
+        run: |
+          echo "This job's status is ${{ job.status }}."
